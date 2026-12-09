@@ -5,16 +5,20 @@ import { cityBySlug } from '@/lib/places';
 import { todayIST } from '@/lib/date';
 import { cityFromHeader } from '@/lib/geo';
 import { meta } from '@/lib/meta';
+import { bankNationalMeta, clip } from '@/lib/titles';
 import { JsonLd } from '@/components/ui';
 import { abs } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
-export const metadata = meta({
-  title: 'Khula Hai — Bank, Share Market & Post Office: Open Today? (India)',
-  description: 'Is the bank open today or not? See bank holiday today in your city, NSE/BSE share market status and post office timings — checked against RBI, NSE/BSE and India Post lists.',
-  path: '/', en: '/', hi: '/hi',
-  og: { t: 'Is it open today?', s: 'Banks · Share market · Post office' },
-});
+export function generateMetadata() {
+  const m = bankNationalMeta(todayIST(), 'en', 'today');
+  return meta({
+    title: `${m.title} | Khula Hai`,
+    description: clip(`${m.description} Pick your city for share market and post office status.`, 220),
+    path: '/', en: '/', hi: '/hi',
+    og: { t: m.title, s: 'Banks · Share market · Post office', v: m.ogV },
+  });
+}
 
 export default async function Home() {
   const h = await headers();

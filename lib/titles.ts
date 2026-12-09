@@ -36,6 +36,13 @@ function satLabel(kind: DayStatus['reason']['kind'], lang: Lang): string | null 
   return null;
 }
 
+// Names the closed RBI centres when only one or two are closed, otherwise gives the count.
+export function exceptEn(date: string): string {
+  const c = officesClosedOn(date);
+  if (c.length <= 2) return c.map((o) => o.name).join(' and ');
+  return `${c.length} RBI centres`;
+}
+
 export function gnjBankClosedCount() {
   return officesClosedOn(GNJ_2026).length;
 }
@@ -122,7 +129,7 @@ export function bankNationalMeta(date: string, lang: Lang, when: 'today' | 'tomo
   } else {
     const w = when;
     if (!s.open) title = `No, banks closed ${w}, ${de}${sat ? ` (${sat})` : ''}`;
-    else if (n) title = `Banks open ${w}, ${de}, except ${n} RBI centres`;
+    else if (n) title = `Banks open ${w}, ${de}, except ${exceptEn(date)}`;
     else title = `Yes, banks open ${w}, ${de}, across India`;
   }
 
@@ -130,7 +137,7 @@ export function bankNationalMeta(date: string, lang: Lang, when: 'today' | 'tomo
   if (lang === 'hi') {
     const w = when === 'today' ? 'आज' : 'कल';
     if (!s.open) bits.push(`नहीं, ${w}, ${dh}, पूरे भारत में बैंक बंद हैं${sat ? ` (${sat})` : ''}${holiday && !sat ? ` (${holiday})` : ''}।`);
-    else if (n) bits.push(`${w}, ${dh}, ज़्यादातर भारत में बैंक खुले हैं, लेकिन ${n} आरबीआई केंद्रों में बंद हैं।`);
+    else if (n) bits.push(`${w}, ${dh}, ज़्यादातर भारत में बैंक खुले हैं, लेकिन ${n} आरबीआई ${n === 1 ? 'केंद्र में' : 'केंद्रों में'} बंद हैं।`);
     else bits.push(`हाँ, ${w}, ${dh}, पूरे भारत में बैंक खुले हैं।`);
     bits.push('स्रोत: आरबीआई अवकाश तालिका।');
     const g = gnjUpcoming(date, lang);
@@ -161,7 +168,7 @@ export function bankNationalMeta(date: string, lang: Lang, when: 'today' | 'tomo
   } else {
     const w = when;
     if (!s.open) bits.push(`No, banks are closed across India ${w}, ${de}${sat ? ` (${sat})` : holiday ? ` (${holiday})` : ''}.`);
-    else if (n) bits.push(`Banks are open in most of India ${w}, ${de}, but closed at ${n} RBI centres.`);
+    else if (n) bits.push(`Banks are open in most of India ${w}, ${de}, but closed at ${n === 1 || n === 2 ? exceptEn(date) : `${n} RBI centres`}.`);
     else bits.push(`Yes, banks are open across India ${w}, ${de}.`);
     bits.push('Source: RBI holiday matrix.');
     const g = gnjUpcoming(date, lang);
@@ -387,6 +394,6 @@ export function bankNationalH1(date: string, lang: Lang, when: 'today' | 'tomorr
   }
   const w = when;
   if (!s.open) return `No, banks closed ${w} across India, ${dEn(date)}`;
-  if (n) return `Banks open ${w}, ${dEn(date)}, except ${n} RBI centres`;
+  if (n) return `Banks open ${w}, ${dEn(date)}, except ${exceptEn(date)}`;
   return `Yes, banks open ${w} across India, ${dEn(date)}`;
 }

@@ -49,6 +49,7 @@ export function Footer({ lang = 'en' }: { lang?: Lang }) {
           <a href="/bank-holiday-tomorrow">Bank holiday tomorrow</a>
           <a href="/saturday-bank-holiday">Saturday bank holidays</a>
           <a href="/bank-holidays/november-2026">November 2026</a>
+          <a href="/is-bank-open-on-christmas-2026">Christmas 2026 bank holiday</a>
           <a href="/is-bank-open-on-guru-nanak-jayanti-2026">Guru Nanak Jayanti 2026</a>
           <a href="/is-share-market-open-today">Share market today</a>
           <a href="/is-post-office-open-today">Post office today</a>

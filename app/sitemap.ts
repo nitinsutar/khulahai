@@ -25,6 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     e('/is-share-market-open-today', 0.9, 'daily', { en: '/is-share-market-open-today', hi: '/hi/share-market' }), e('/hi/share-market', 0.7, 'daily', { en: '/is-share-market-open-today', hi: '/hi/share-market' }),
     e('/nse-bse-holidays-2026', 0.9, 'weekly'), e('/nse-bse-holidays-2027', 0.6, 'weekly'), e('/bank-holidays-2027', 0.6, 'weekly'),
     e('/post-office-holidays-2026', 0.8, 'weekly'), e('/post-office-holidays-2027', 0.7, 'weekly'),
+    e('/is-bank-open-on-christmas-2026', 0.9, 'daily'),
     e('/about', 0.3, 'monthly'), e('/privacy', 0.2, 'monthly'),
     e('/cheque-clearing-date', 0.8, 'daily', { en: '/cheque-clearing-date', hi: '/hi/cheque-clearing-date' }),
     e('/hi/cheque-clearing-date', 0.7, 'daily', { en: '/cheque-clearing-date', hi: '/hi/cheque-clearing-date' }),
