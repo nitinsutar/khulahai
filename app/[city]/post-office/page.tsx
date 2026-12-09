@@ -4,6 +4,7 @@ import { PostView, postFaq } from '@/components/post';
 import { CITIES, cityBySlug } from '@/lib/places';
 import { todayIST, fmtDMs } from '@/lib/date';
 import { meta } from '@/lib/meta';
+import { isThinEnPost } from '@/lib/noindex';
 import { cityAlts, hrefLangMap } from '@/lib/lang';
 import { postDay, cityHolidays } from '@/lib/data';
 import { postCityMeta } from '@/lib/titles';
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
     description: m.description,
     path: `/${c.slug}/post-office`, languages: hrefLangMap(cityAlts(c.slug, 'post-office')),
     og: { t: m.title, s: `${fmtDMs(t)}`, v: m.ogV },
+    noindex: isThinEnPost(c.slug),
   });
 }
 export default async function P({ params }: { params: Promise<{ city: string }> }) {

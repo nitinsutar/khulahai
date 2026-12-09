@@ -1,7 +1,7 @@
 import { City, stateBySlug } from '@/lib/places';
 import { DayStatus, RBI } from '@/lib/data';
 import { fmtLong, fmtMed } from '@/lib/date';
-import { shortName } from '@/lib/names';
+import { shortName, officeName } from '@/lib/names';
 import type { Lang } from '@/lib/lang';
 import { RegionalBankAnswer } from './localeViews';
 
@@ -9,13 +9,13 @@ const RBI_URL = 'https://rbi.org.in/Scripts/HolidayMatrixDisplay.aspx';
 export function BankAnswer({ city, s, nextOpen, lang = 'en', when = 'today' }: { city: City; s: DayStatus; nextOpen: string; lang?: Lang; when?: 'today' | 'tomorrow' }) {
   if (lang !== 'en' && lang !== 'hi') return <RegionalBankAnswer city={city} s={s} nextOpen={nextOpen} lang={lang} when={when} />;
   const hi = lang === 'hi';
-  const centre = RBI.offices[city.office].name;
+  const centre = officeName(city.office, lang, RBI.offices[city.office].name);
   const st = stateBySlug(city.state)!;
   const d = fmtLong(s.date, lang);
   const src = <a href={RBI_URL} rel="noopener">{hi ? 'आरबीआई अवकाश तालिका' : 'RBI holiday matrix'}</a>;
   const derived = city.derived ? (hi ? ` (${city.hi} के लिए ${st.hi} का आरबीआई ${centre} केंद्र)` : ` (${city.name} uses RBI’s ${centre} centre for ${st.name})`) : '';
   if (hi) {
-    const centre = city.derived ? RBI.offices[city.office].name : city.hi;
+    const centre = city.derived ? officeName(city.office, 'hi', RBI.offices[city.office].name) : city.hi;
     const tw = when === 'today' ? 'आज' : 'कल';
     if (s.open) return <p className="answer"><b>हाँ, {city.hi} में बैंक शाखाएँ {tw}, {d}, खुली {when === 'today' ? 'हैं' : 'रहेंगी'}।</b> आरबीआई ने {centre} केंद्र के लिए इस दिन कोई अवकाश नहीं दिया है{derived} ({src})। UPI, ATM और नेट बैंकिंग हमेशा की तरह चलते हैं।</p>;
     const why = s.reason.kind === 'holiday' ? `${shortName(s.reason.rbi!, 'hi')} के कारण, जो परक्राम्य लिखत अधिनियम के तहत आरबीआई ${centre} केंद्र का अवकाश है` : s.reason.kind === 'sunday' ? 'रविवार के कारण' : `महीने के ${s.reason.kind === 'saturday2' ? 'दूसरे' : 'चौथे'} शनिवार के कारण (पूरे भारत में)`;

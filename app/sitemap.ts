@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { CITIES, STATES } from '@/lib/places';
 import { MONTHS } from '@/lib/date';
 import { abs } from '@/lib/site';
+import { isThinEnHub, isThinEnPost } from '@/lib/noindex';
 import { todayAlts, cityAlts, hrefLangMap, langsForCity, cityPath, TODAY_PATH, type Lang } from '@/lib/lang';
 
 export const revalidate = 86400;
@@ -43,10 +44,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
         e(cityPath(l, c.slug, 'post-office'), 0.6, 'daily', post),
       ]);
       return [
-        e(`/${c.slug}`, 0.7),
+        ...(isThinEnHub(c.slug) ? [] : [e(`/${c.slug}`, 0.7)]),
         e(`/${c.slug}/bank`, 0.8, 'daily', bank),
         e(`/hi/${c.slug}/bank`, 0.7, 'daily', bank),
-        e(`/${c.slug}/post-office`, 0.6, 'daily', post),
+        ...(isThinEnPost(c.slug) ? [] : [e(`/${c.slug}/post-office`, 0.6, 'daily', post)]),
         e(`/hi/${c.slug}/post-office`, 0.5, 'daily', post),
         ...extra,
       ];

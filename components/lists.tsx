@@ -1,5 +1,5 @@
 import { STATES, stateBySlug, CITIES } from '@/lib/places';
-import { stateHolidays, saturdaysOff, RBI, LAST_CHECKED, officesClosedOn, bankDay, cityHolidays } from '@/lib/data';
+import { stateHolidays, saturdaysOff, RBI, LAST_CHECKED, officesClosedOn, bankDay, nationalDay, cityHolidays } from '@/lib/data';
 import { addDays, dow, fmtLong, fmtMed, monthName, monthNum, MONTHS, dayNum } from '@/lib/date';
 import { shortName } from '@/lib/names';
 import { T } from '@/lib/text';
@@ -169,13 +169,13 @@ export function todayAllAnswer(day: string, label: 'today' | 'tomorrow', lang: L
   if (lang !== 'en' && lang !== 'hi') return regionalTodayAllAnswer(day, label, lang);
   const hi = lang === 'hi';
   const closed = officesClosedOn(day);
-  const base = bankDay([], day);
+  const base = nationalDay(day);
   const w = label === 'today' ? (hi ? 'आज' : 'today') : hi ? 'कल' : 'tomorrow';
   const d = fmtLong(day, lang);
   const names = [...new Set(closed.map((o) => shortName(o.h.n, lang)))].slice(0, 2).join(hi ? ' / ' : ' / ');
   const places = closed.map((o) => o.name).join(', ');
   if (!base.open) {
-    const why = base.reason.kind === 'sunday' ? (hi ? 'रविवार' : 'it is a Sunday') : hi ? `महीने का ${base.reason.kind === 'saturday2' ? 'दूसरा' : 'चौथा'} शनिवार` : `it is the ${base.reason.kind === 'saturday2' ? 'second' : 'fourth'} Saturday of the month`;
+    const why = base.reason.kind === 'holiday' ? (hi ? `${shortName(base.reason.rbi!, 'hi')} पर सभी आरबीआई केंद्रों में अवकाश है` : `${shortName(base.reason.rbi!)} is a bank holiday at every RBI centre`) : base.reason.kind === 'sunday' ? (hi ? 'रविवार' : 'it is a Sunday') : hi ? `महीने का ${base.reason.kind === 'saturday2' ? 'दूसरा' : 'चौथा'} शनिवार` : `it is the ${base.reason.kind === 'saturday2' ? 'second' : 'fourth'} Saturday of the month`;
     return hi ? { b: `नहीं, ${w}, ${d}, पूरे भारत में बैंक शाखाएँ बंद हैं`, r: `— कारण: ${why}। UPI, ATM और नेट बैंकिंग चलते रहेंगे; चेक क्लियरिंग अगले कार्य दिवस पर होगी।` } : { b: `No, bank branches across India are closed ${w}, ${d},`, r: `because ${why}. UPI, ATMs and net banking still work; cheque clearing waits for the next working day.` };
   }
   if (closed.length) return hi ? { b: `${w}, ${d}, ज़्यादातर भारत में बैंक खुले हैं, लेकिन ${closed.length} आरबीआई केंद्रों में बंद हैं`, r: `(${names}): ${places}। UPI, ATM और नेट बैंकिंग हर जगह चलते हैं; बंद जगहों पर चेक क्लियरिंग अगले कार्य दिवस पर होगी।` } : { b: `Banks are open in most of India ${w}, ${d}, but closed at ${closed.length} of 34 RBI centres`, r: `for ${names}: ${places}. UPI, ATMs and net banking work everywhere; cheque clearing in those places waits for the next working day.` };
@@ -186,7 +186,7 @@ export function TodayAll({ day, label, today, lang = 'en' }: { day: string; labe
   if (lang !== 'en' && lang !== 'hi') return <RegionalTodayAll day={day} label={label} today={today} lang={lang} />;
   const hi = lang === 'hi';
   const closed = officesClosedOn(day);
-  const base = bankDay([], day);
+  const base = nationalDay(day);
   const isTomorrow = label === 'tomorrow';
   const tc = CITIES.map((c) => ({ c, s: bankDay(cityHolidays(c), day) }));
   const ans = todayAllAnswer(day, label, lang);
@@ -233,9 +233,9 @@ export function TodayAll({ day, label, today, lang = 'en' }: { day: string; labe
         <div className="card panel">
           <div className="top"><h2>{hi ? 'अगले 7 दिन' : 'Next 7 days'}</h2></div>
           {Array.from({ length: 7 }, (_, i) => addDays(today, i + 1)).map((d) => {
-            const b = bankDay([], d);
+            const b = nationalDay(d);
             const n = officesClosedOn(d).length;
-            return <div className="prow" key={d}><span className="t">{fmtMed(d, lang)}<small>{!b.open ? (b.reason.kind === 'sunday' ? (hi ? 'रविवार' : 'Sunday') : hi ? 'बैंक शनिवार' : 'Bank Saturday') : n ? (hi ? `${n} केंद्र बंद` : `${n} centres closed`) : hi ? 'हर जगह खुला' : 'Open everywhere'}</small></span><Pill v={!b.open ? 'no' : n ? 'neu' : 'yes'} size="xs">{!b.open ? (hi ? 'सब बंद' : 'All closed') : n ? (hi ? 'कुछ बंद' : 'Some closed') : hi ? 'खुला' : 'Open'}</Pill></div>;
+            return <div className="prow" key={d}><span className="t">{fmtMed(d, lang)}<small>{!b.open ? (b.reason.kind === 'sunday' ? (hi ? 'रविवार' : 'Sunday') : b.reason.kind === 'holiday' ? (hi ? 'सभी केंद्रों में अवकाश' : 'Holiday at all centres') : hi ? 'बैंक शनिवार' : 'Bank Saturday') : n ? (hi ? `${n} केंद्र बंद` : `${n} centres closed`) : hi ? 'हर जगह खुला' : 'Open everywhere'}</small></span><Pill v={!b.open ? 'no' : n ? 'neu' : 'yes'} size="xs">{!b.open ? (hi ? 'सब बंद' : 'All closed') : n ? (hi ? 'कुछ बंद' : 'Some closed') : hi ? 'खुला' : 'Open'}</Pill></div>;
           })}
         </div>
       </aside>

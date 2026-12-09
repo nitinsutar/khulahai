@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export function generateMetadata() {
   const m = bankNationalMeta(todayIST(), 'hi', 'today');
   return meta({
-    title: `${m.title} | खुला है`,
+    title: m.title.length <= 62 ? `${m.title} | खुला है` : m.title,
     description: clip(`${m.description} अपना शहर चुनें।`, 220),
     path: '/hi', en: '/', hi: '/hi',
     og: { t: m.title, s: 'बैंक · शेयर बाज़ार · डाकघर', v: m.ogV },

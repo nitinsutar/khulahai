@@ -1,9 +1,9 @@
 import { City, stateBySlug } from '@/lib/places';
-import { bankDay, cityHolidays, nextBankOpen, upcomingBankClosures, RBI, LAST_CHECKED } from '@/lib/data';
+import { bankDay, cityHolidays, nextBankOpen, upcomingBankClosures, RBI, LAST_CHECKED, type DayStatus } from '@/lib/data';
 import { addDays, fmtDM, fmtLong, fmtMed, monthName, monthNum } from '@/lib/date';
 import { bankReason, bankShort, T } from '@/lib/text';
 import { bankCityH1 } from '@/lib/titles';
-import { shortName } from '@/lib/names';
+import { shortName, officeName } from '@/lib/names';
 import { BANK_HOURS } from '@/lib/site';
 import { SvcIcon } from './icons';
 import { BankAnswer } from './answer';
@@ -15,16 +15,38 @@ import { LangLinks } from './ui';
 import { RegionalBankView, regionalBankFaq } from './localeViews';
 import { ChequeCta } from './tools';
 
-export function bankFaq(city: City, lang: Lang) {
+export function bankFaq(city: City, lang: Lang, today?: string) {
   if (lang !== 'en' && lang !== 'hi') return regionalBankFaq(city, lang);
   const st = stateBySlug(city.state)!;
-  if (lang === 'hi')
+  if (lang === 'hi') {
+    const extra: { q: string; a: string }[] = [];
+    if (today) {
+      const hols = cityHolidays(city);
+      const roman = city.name.replace(/\s*\(.*\)\s*/, '');
+      const b0 = bankDay(hols, today);
+      const tmD = addDays(today, 1);
+      const b1 = bankDay(hols, tmD);
+      const why = (r: DayStatus['reason']) => (r.kind === 'holiday' ? `${shortName(r.rbi!, 'hi')}, आरबीआई अवकाश` : bankShort(r, 'hi'));
+      extra.push({
+        q: `Aaj ${roman} me bank khula hai ya band? (आज ${city.hi} में बैंक खुला है या बंद?)`,
+        a: b0.open
+          ? `खुला है। ${city.hi} में बैंक शाखाएँ आज, ${fmtLong(today, 'hi')}, खुली हैं; आरबीआई सूची में आज कोई अवकाश नहीं है।`
+          : `बंद है। ${city.hi} में बैंक शाखाएँ आज, ${fmtLong(today, 'hi')}, बंद हैं (${why(b0.reason)})।`,
+      }, {
+        q: `Kal bank band hai ya khula? (कल ${city.hi} में बैंक बंद है या खुला?)`,
+        a: b1.open
+          ? `कल, ${fmtLong(tmD, 'hi')}, ${city.hi} में बैंक खुले रहेंगे; आरबीआई सूची में कल कोई अवकाश नहीं है।`
+          : `कल, ${fmtLong(tmD, 'hi')}, ${city.hi} में बैंक बंद रहेंगे (${why(b1.reason)})।`,
+      });
+    }
     return [
+      ...extra,
       { q: 'क्या आज ATM और UPI चलेंगे?', a: 'हाँ। यह जानकारी केवल बैंक शाखाओं के लिए है। छुट्टी के दिन भी ATM, UPI, IMPS और नेट बैंकिंग आमतौर पर चलते हैं।' },
       { q: 'क्या प्राइवेट बैंक भी बंद रहेंगे?', a: 'हाँ। परक्राम्य लिखत अधिनियम के तहत आरबीआई की छुट्टियाँ सभी अनुसूचित बैंकों पर लागू होती हैं — SBI, HDFC, ICICI, Axis आदि। कुछ सहकारी बैंक और क्षेत्रीय ग्रामीण बैंक अलग हो सकते हैं।' },
       { q: 'बैंक किन शनिवारों को बंद रहते हैं?', a: 'हर महीने के दूसरे और चौथे शनिवार को सभी बैंक बंद रहते हैं। पहले, तीसरे और पाँचवें शनिवार को बैंक खुले रहते हैं।' },
-      { q: 'यह जानकारी कहाँ से आती है?', a: `आरबीआई की अवकाश तालिका (${RBI.offices[city.office].name} क्षेत्रीय कार्यालय) से। यह पेज हर दिन भारतीय समय के अनुसार अपने आप अपडेट होता है।` },
+      { q: 'यह जानकारी कहाँ से आती है?', a: `आरबीआई की अवकाश तालिका (${officeName(city.office, 'hi', RBI.offices[city.office].name)} क्षेत्रीय कार्यालय) से। यह पेज हर दिन भारतीय समय के अनुसार अपने आप अपडेट होता है।` },
     ];
+  }
   return [
     { q: 'Are ATMs and UPI working on a bank holiday?', a: 'Yes. This status is for bank branches only. ATMs, UPI, IMPS and net banking usually keep working on bank holidays. NEFT and RTGS run 24×7.' },
     { q: 'Does this cover private banks like HDFC, ICICI and Axis?', a: 'Yes. RBI holidays under the Negotiable Instruments Act apply to all scheduled banks — public sector banks like SBI and private banks. Some co-operative banks and regional rural banks may follow a different state list, so check with your branch.' },
@@ -45,7 +67,7 @@ export function BankView({ city, today, lang = 'en' }: { city: City; today: stri
   const up = upcomingBankClosures(hols, addDays(today, 1), 40);
   const cname = hi ? city.hi : city.name;
   const where = hi ? st.hi : st.name;
-  const faq = [...bankCityFaqs(city, today, lang), ...bankFaq(city, lang)];
+  const faq = [...bankCityFaqs(city, today, lang), ...bankFaq(city, lang, today)];
   const pre = hi ? '/hi' : '';
   const shareText = hi ? `${cname} में आज बैंक ${b.open ? 'खुले हैं' : 'बंद हैं'} (${fmtMed(today, 'hi')})` : `Banks in ${city.name} are ${b.open ? 'open' : 'closed'} today (${fmtMed(today)})`;
   return (
@@ -70,7 +92,7 @@ export function BankView({ city, today, lang = 'en' }: { city: City; today: stri
           <div className="card mini"><div className="k">{hi ? 'कल' : 'Tomorrow'}</div><Pill v={tm.open ? 'yes' : 'no'} size="xs">{tm.open ? T.o(lang) : T.c(lang)}</Pill><div className="v t">{fmtDM(addDays(today, 1), lang)}</div><div className="s">{bankShort(tm.reason, lang)}</div></div>
         </div>
         <Source tag="RBI" checked={LAST_CHECKED} lang={lang}>
-          <a href={RBI.source} rel="noopener">{hi ? 'अवकाश तालिका' : 'Holiday Matrix'}</a>, {RBI.offices[city.office].name} {hi ? 'कार्यालय' : 'office'}{city.derived ? (hi ? ` (${where} की सूची)` : ` (${st.name} list)`) : ''}
+          <a href={RBI.source} rel="noopener">{hi ? 'अवकाश तालिका' : 'Holiday Matrix'}</a>, {hi ? officeName(city.office, 'hi', RBI.offices[city.office].name) : RBI.offices[city.office].name} {hi ? 'कार्यालय' : 'office'}{city.derived ? (hi ? ` (${where} की सूची)` : ` (${st.name} list)`) : ''}
         </Source>
         <Share text={shareText} path={`${pre}/${city.slug}/bank`} lang={lang} ics={{ href: `/ics/bank-${city.state}-2026.ics`, label: hi ? 'कैलेंडर में जोड़ें' : 'Add to calendar' }} />
         <ChequeCta lang={lang} city={city} />

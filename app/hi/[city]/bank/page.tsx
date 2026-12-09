@@ -34,7 +34,7 @@ export default async function P({ params }: { params: Promise<{ city: string }> 
   const st = bankDay(cityHolidays(c), t);
   return (
     <Page lang="hi" alts={cityAlts(c.slug, "bank")}>
-      <JsonLd data={[webPageLd({ name: `क्या आज ${c.hi} में बैंक खुला है?`, path: `/hi/${c.slug}/bank`, lang: 'hi', basedOn: [RBI.source] }), faqLd(bankFaq(c, 'hi')), crumbLd([{ name: 'होम', path: '/hi' }, { name: c.hi, path: `/hi/${c.slug}/bank` }])]} />
+      <JsonLd data={[webPageLd({ name: `क्या आज ${c.hi} में बैंक खुला है?`, path: `/hi/${c.slug}/bank`, lang: 'hi', basedOn: [RBI.source] }), faqLd(bankFaq(c, 'hi', t)), crumbLd([{ name: 'होम', path: '/hi' }, { name: c.hi, path: `/hi/${c.slug}/bank` }])]} />
       <BankView city={c} today={t} lang="hi" />
     </Page>
   );

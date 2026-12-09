@@ -51,6 +51,17 @@ export function bankDay(hols: Hol[], iso: string): DayStatus {
   if (dow(iso) === 6) return { date: iso, open: true, reason: { kind: 'saturdayOpen' } };
   return { date: iso, open: true, reason: { kind: 'open' } };
 }
+// Nationwide status for a date. When every RBI centre lists a holiday (for example Christmas), the day is closed everywhere.
+export function nationalDay(iso: string): DayStatus {
+  const base = bankDay([], iso);
+  if (!base.open) return base;
+  const closed = officesClosedOn(iso);
+  if (closed.length > 0 && closed.length === Object.keys(RBI.offices).length) {
+    const n = closed[0].h.n;
+    return { date: iso, open: false, reason: { kind: 'holiday', rbi: n, name: n } };
+  }
+  return base;
+}
 export function nextBankOpen(hols: Hol[], iso: string) {
   for (let i = 1; i < 30; i++) {
     const d = addDays(iso, i);

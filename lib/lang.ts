@@ -1,5 +1,6 @@
 import type { City } from './places';
 import { CITIES, cityBySlug, stateBySlug } from './places';
+import { isThinEnPath } from './noindex';
 
 // Language helpers for English, Hindi, and the extra today-page locales (Marathi, Gujarati, Bengali).
 export type Lang = 'en' | 'hi' | 'mr' | 'gu' | 'bn';
@@ -81,7 +82,9 @@ export function todayAlts(): Alt[] {
 export function cityAlts(slug: string, kind: 'bank' | 'post-office'): Alt[] {
   return langsForCity(slug).map((lang) => ({ lang, href: cityPath(lang, slug, kind) }));
 }
-export function hrefLangMap(alts: Alt[]): Record<string, string> {
+export function hrefLangMap(all: Alt[]): Record<string, string> {
+  // Pages hidden from Google with noindex are left out of the hreflang cluster.
+  const alts = all.filter((a) => !isThinEnPath(a.href));
   const languages: Record<string, string> = { 'x-default': alts.find((a) => a.lang === 'en')?.href ?? alts[0].href };
   for (const a of alts) languages[BCP47[a.lang]] = a.href;
   return languages;

@@ -1,3 +1,4 @@
+import { fmtDM } from '@/lib/date';
 import type { Lang } from '@/lib/lang';
 import { cityName, citiesForLang, prefix, LANG_NAME, HTML_LANG, type Alt } from '@/lib/lang';
 import { t as tx } from '@/lib/copy';
@@ -26,7 +27,7 @@ export function Source({ tag, children, checked, lang = 'en' }: { tag: string; c
   return (
     <div className="srcrow">
       <div className="source"><span className="tag">{tag}</span><span>{children}</span></div>
-      <span className="checked t">{tx(lang, 'lastChecked')}: {checked}</span>
+      <span className="checked t">{tx(lang, 'lastChecked')}: {lang === 'hi' && /^\d{4}-\d{2}-\d{2}$/.test(checked) ? `${fmtDM(checked, 'hi')} ${checked.slice(0, 4)}` : checked}</span>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { t } from '@/lib/copy';
 
 import { bankDay, cityHolidays, circleList, circleOf, INDIAPOST, postDay, RBI, secondOrFourthSat, type Hol } from '@/lib/data';
 import { addDays, dayNum, dow, fmtDM, fmtLong, monthName, monthNum } from '@/lib/date';
-import { shortName } from '@/lib/names';
+import { shortName, officeName, circleHi } from '@/lib/names';
 import { GNJ_2026 } from '@/lib/titles';
 import { Pill } from './ui';
 
@@ -71,7 +71,7 @@ export function BankCityLead({ city, today, lang = 'en' }: { city: City; today: 
   const hi = lang === 'hi';
   const st = stateBySlug(city.state)!;
   const hols = cityHolidays(city);
-  const centre = RBI.offices[city.office].name;
+  const centre = officeName(city.office, lang, RBI.offices[city.office].name);
   const cname = hi ? city.hi : city.name;
   const rest = remainingRbi(hols, today);
   const next = rest.find((h) => h.d > today) ?? rest.find((h) => h.d === today);
@@ -164,7 +164,8 @@ export function PostCityLead({ city, today, lang = 'en' }: { city: City; today: 
   if (lang !== 'en' && lang !== 'hi') return <RegionalPostLead city={city} today={today} lang={lang} />;
   const hi = lang === 'hi';
   const hols = cityHolidays(city);
-  const circ = circleOf(city.state);
+  const circ0 = circleOf(city.state);
+  const circ = { ...circ0, name: hi ? circleHi(circ0.name) : circ0.name };
   const cname = hi ? city.hi : city.name;
   const rest = remainingPost2026(city.state, today);
   const next = rest.find((h) => h.d > today) ?? rest.find((h) => h.d === today);
@@ -186,7 +187,7 @@ export function PostCityLead({ city, today, lang = 'en' }: { city: City; today: 
       <p className="note">
         {next
           ? (hi
-            ? <>{cname} के डाकघरों की {next.d === today ? 'आज की' : 'अगली'} छुट्टी <b>{fmtLong(next.d, 'hi')}</b> है: {next.n}{next.allIndia ? ' (अखिल भारतीय अवकाश)' : ''}। स्रोत: भारत डाक, {circ.name}।</>
+            ? <>{cname} के डाकघरों की {next.d === today ? 'आज की' : 'अगली'} छुट्टी <b>{fmtLong(next.d, 'hi')}</b> है: {shortName(next.n, 'hi')}{next.allIndia ? ' (अखिल भारतीय अवकाश)' : ''}। स्रोत: भारत डाक, {circ.name}।</>
             : <>The {next.d === today ? 'postal holiday today' : 'next postal holiday'} for {city.name} is <b>{fmtLong(next.d)}</b>: {next.n}{next.allIndia ? ' (an All-India postal holiday)' : ''}. Source: India Post, {circ.name}.</>)
           : (hi
             ? <>2026 की {circ.name} सूची में {cname} के लिए कोई और डाक अवकाश नहीं बचा है। सर्कल की 2027 सूची अभी प्रकाशित नहीं हुई है।</>
@@ -196,7 +197,7 @@ export function PostCityLead({ city, today, lang = 'en' }: { city: City; today: 
         <div className="card list">
           {rest.map((h) => (
             <div className="row" key={h.d + h.n}>
-              <div className="nm"><b>{h.n}</b><small className="t">{fmtLong(h.d, lang)}{h.allIndia ? (hi ? ' · अखिल भारतीय' : ' · All-India') : ''}</small></div>
+              <div className="nm"><b>{hi ? shortName(h.n, 'hi') : h.n}</b><small className="t">{fmtLong(h.d, lang)}{h.allIndia ? (hi ? ' · अखिल भारतीय' : ' · All-India') : ''}</small></div>
               <Pill v={h.d === today ? 'no' : 'neu'} size="xs">{h.d === today ? (hi ? 'आज' : 'Today') : Tclosed(hi)}</Pill>
             </div>
           ))}
@@ -245,7 +246,7 @@ export function PostCityLead({ city, today, lang = 'en' }: { city: City; today: 
 export function bankCityFaqs(city: City, today: string, lang: Lang) {
   const hols = cityHolidays(city);
   const st = stateBySlug(city.state)!;
-  const centre = RBI.offices[city.office].name;
+  const centre = officeName(city.office, lang, RBI.offices[city.office].name);
   const rest = remainingRbi(hols, today);
   const next = rest.find((h) => h.d > today) ?? rest.find((h) => h.d === today);
   const nextSat = nextBankSatOff(today);
@@ -282,8 +283,8 @@ export function postCityFaqs(city: City, today: string, lang: Lang) {
       {
         q: `${city.hi} में अगली डाक छुट्टी कब है?`,
         a: next
-          ? `${fmtLong(next.d, 'hi')} को ${next.n}${next.allIndia ? ' (अखिल भारतीय अवकाश)' : ''}, भारत डाक के ${circ.name} से।`
-          : `2026 की ${circ.name} सूची में ${city.hi} के लिए कोई और डाक अवकाश नहीं बचा है।`,
+          ? `${fmtLong(next.d, 'hi')} को ${shortName(next.n, 'hi')}${next.allIndia ? ' (अखिल भारतीय अवकाश)' : ''}, भारत डाक के ${circleHi(circ.name)} से।`
+          : `2026 की ${circleHi(circ.name)} सूची में ${city.hi} के लिए कोई और डाक अवकाश नहीं बचा है।`,
       },
       ...(gnjOpen === null ? [] : [{
         q: `24 नवंबर को ${city.hi} में बैंक और डाकघर एक जैसे बंद हैं?`,
@@ -311,7 +312,7 @@ export function postCityFaqs(city: City, today: string, lang: Lang) {
 
 function RegionalBankLead({ city, today, lang }: { city: City; today: string; lang: Lang }) {
   const hols = cityHolidays(city);
-  const centre = RBI.offices[city.office].name;
+  const centre = officeName(city.office, lang, RBI.offices[city.office].name);
   const name = cityName(city, lang);
   const loc = cityIn(city, lang);
   const rest = remainingRbi(hols, today);
@@ -470,7 +471,7 @@ function RegionalPostLead({ city, today, lang }: { city: City; today: string; la
 
 function regionalBankFaqs(city: City, today: string, lang: Lang) {
   const hols = cityHolidays(city);
-  const centre = RBI.offices[city.office].name;
+  const centre = officeName(city.office, lang, RBI.offices[city.office].name);
   const loc = cityIn(city, lang);
   const rest = remainingRbi(hols, today);
   const next = rest.find((h) => h.d > today) ?? rest.find((h) => h.d === today);

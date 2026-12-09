@@ -1,9 +1,11 @@
 import type { Lang } from './lang';
+import { STATES } from './places';
 
 // Short, readable labels for RBI's combined holiday descriptions. The full RBI text is always shown too.
 const MAP: Record<string, [string, string]> = {
   'Christmas': ['Christmas', 'क्रिसमस'],
   'Christmas Eve': ['Christmas Eve', 'क्रिसमस की पूर्व संध्या'],
+  'Christmas Day': ['Christmas', 'क्रिसमस'],
   'Republic Day': ['Republic Day', 'गणतंत्र दिवस'],
   'Independence Day/Parsi New Year (Shahenshahi)': ['Independence Day', 'स्वतंत्रता दिवस'],
   'Mahatma Gandhi Jayanti': ['Gandhi Jayanti', 'गांधी जयंती'],
@@ -71,3 +73,32 @@ export function shortName(rbi: string, l: Lang = 'en'): string {
   return rbi.split('/').slice(0, 2).join(' / ');
 }
 export const isFullName = (rbi: string) => !MAP[rbi] && rbi.split('/').length <= 2;
+
+// Hindi names for RBI regional offices and India Post circles, so Hindi pages do not mix in English place names.
+const OFFICE_HI: Record<string, string> = {
+  agartala: 'अगरतला', ahmedabad: 'अहमदाबाद', aizawl: 'आइज़ोल', belapur: 'बेलापुर', bengaluru: 'बेंगलुरु', bhopal: 'भोपाल',
+  bhubaneswar: 'भुवनेश्वर', chandigarh: 'चंडीगढ़', chennai: 'चेन्नई', dehradun: 'देहरादून', gangtok: 'गंगटोक', guwahati: 'गुवाहाटी',
+  hyderabad: 'हैदराबाद', imphal: 'इंफाल', itanagar: 'ईटानगर', jaipur: 'जयपुर', jammu: 'जम्मू', kanpur: 'कानपुर', kochi: 'कोच्चि',
+  kohima: 'कोहिमा', kolkata: 'कोलकाता', lucknow: 'लखनऊ', mumbai: 'मुंबई', nagpur: 'नागपुर', 'new-delhi': 'नई दिल्ली', panaji: 'पणजी',
+  patna: 'पटना', raipur: 'रायपुर', ranchi: 'रांची', shillong: 'शिलांग', shimla: 'शिमला', srinagar: 'श्रीनगर',
+  thiruvananthapuram: 'तिरुवनंतपुरम', vijayawada: 'विजयवाड़ा',
+};
+export function officeName(slug: string, l: Lang, fallback = ''): string {
+  return l === 'hi' ? (OFFICE_HI[slug] ?? fallback) : fallback;
+}
+export function circleHi(name: string): string {
+  if (name === 'All India') return 'अखिल भारत';
+  const one = (x: string) => {
+    const base = x.replace(/\s*Circle\s*$/i, '').trim();
+    if (/^North East$/i.test(base)) return 'उत्तर पूर्व सर्कल';
+    if (/^Andaman & Nicobar Islands$/i.test(base)) return 'अंडमान और निकोबार द्वीप समूह';
+    const st = STATES.find((z) => z.name === base);
+    return st ? `${st.hi} सर्कल` : x;
+  };
+  const m = name.match(/^([^(]*)\(\s*([^)]*?)\s*\)\s*$/);
+  if (!m) return one(name.trim());
+  const outer = m[1].trim();
+  const inner = m[2].trim();
+  const o = one(outer);
+  return `${o.replace(/ सर्कल$/, '')} (${one(inner)})`;
+}

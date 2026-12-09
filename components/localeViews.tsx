@@ -1,5 +1,5 @@
 import { City, stateBySlug } from '@/lib/places';
-import { bankDay, cityHolidays, nextBankOpen, upcomingBankClosures, RBI, LAST_CHECKED, nextPostHoliday, nextPostOpen, postDay, PostStatus, upcomingPostHolidays, circleOf, circleShort, INDIAPOST, officesClosedOn } from '@/lib/data';
+import { bankDay, nationalDay, cityHolidays, nextBankOpen, upcomingBankClosures, RBI, LAST_CHECKED, nextPostHoliday, nextPostOpen, postDay, PostStatus, upcomingPostHolidays, circleOf, circleShort, INDIAPOST, officesClosedOn } from '@/lib/data';
 import { addDays, fmtDM, fmtLong, fmtMed, monthName, monthNum } from '@/lib/date';
 import { bankShort, T } from '@/lib/text';
 import { bankCityH1, bankNationalH1, postCityH1 } from '@/lib/titles';
@@ -241,13 +241,13 @@ export function RegionalPostView({ city, today, lang }: { city: City; today: str
 
 export function regionalTodayAllAnswer(day: string, label: 'today' | 'tomorrow', lang: Lang) {
   const closed = officesClosedOn(day);
-  const base = bankDay([], day);
+  const base = nationalDay(day);
   const w = t(lang, label);
   const d = fmtLong(day, lang);
   const names = [...new Set(closed.map((o) => shortName(o.h.n, lang)))].slice(0, 2).join(' / ');
   const places = closed.map((o) => o.name).join(', ');
   if (!base.open) {
-    const why = base.reason.kind === 'sunday' ? t(lang, 'sunday') : (lang === 'mr' ? `महिन्याचा ${base.reason.kind === 'saturday2' ? 'दुसरा' : 'चौथा'} शनिवार` : lang === 'gu' ? `મહિનાનો ${base.reason.kind === 'saturday2' ? 'બીજો' : 'ચોથો'} શનિવાર` : `মাসের ${base.reason.kind === 'saturday2' ? 'দ্বিতীয়' : 'চতুর্থ'} শনিবার`);
+    const why = base.reason.kind === 'holiday' ? shortName(base.reason.rbi!, lang) : base.reason.kind === 'sunday' ? t(lang, 'sunday') : (lang === 'mr' ? `महिन्याचा ${base.reason.kind === 'saturday2' ? 'दुसरा' : 'चौथा'} शनिवार` : lang === 'gu' ? `મહિનાનો ${base.reason.kind === 'saturday2' ? 'બીજો' : 'ચોથો'} શનિવાર` : `মাসের ${base.reason.kind === 'saturday2' ? 'দ্বিতীয়' : 'চতুর্থ'} শনিবার`);
     return lang === 'mr'
       ? { b: `नाही, ${w}, ${d}, भारतभर बँक शाखा बंद आहेत`, r: `कारण: ${why}. ${t(lang, 'upiNote')}` }
       : lang === 'gu'
@@ -270,7 +270,7 @@ export function regionalTodayAllAnswer(day: string, label: 'today' | 'tomorrow',
 
 export function RegionalTodayAll({ day, label, today, lang }: { day: string; label: 'today' | 'tomorrow'; today: string; lang: Lang }) {
   const closed = officesClosedOn(day);
-  const base = bankDay([], day);
+  const base = nationalDay(day);
   const ans = regionalTodayAllAnswer(day, label, lang);
   const cities = citiesForLang(lang);
   const pre = prefix(lang);

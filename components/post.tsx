@@ -1,7 +1,7 @@
 import { City, stateBySlug } from '@/lib/places';
 import { cityHolidays, nextPostHoliday, nextPostOpen, postDay, PostStatus, LAST_CHECKED, upcomingPostHolidays, circleOf, circleShort, INDIAPOST } from '@/lib/data';
 import { addDays, fmtDM, fmtLong, fmtMed } from '@/lib/date';
-import { shortName } from '@/lib/names';
+import { shortName, circleHi } from '@/lib/names';
 import { T } from '@/lib/text';
 import { postCityH1 } from '@/lib/titles';
 import { POST_HOURS } from '@/lib/site';
@@ -59,7 +59,7 @@ export function PostView({ city, today, lang = 'en' }: { city: City; today: stri
   const t = postDay(city.state, addDays(today, 1), hols);
   const nx = nextPostHoliday(city.state, today);
   const circ = circleOf(city.state);
-  const circle = circleShort(circ.name) + (circ.name === 'All India' ? '' : hi ? '' : '');
+  const circle = hi ? circleHi(circleShort(circ.name)) : circleShort(circ.name);
   const no = nextPostOpen(city.state, today);
   const where = hi ? st.hi : st.name;
   const cname = hi ? city.hi : city.name;
@@ -86,12 +86,12 @@ export function PostView({ city, today, lang = 'en' }: { city: City; today: stri
           <div className="card mini"><div className="k">{hi ? 'कल' : 'Tomorrow'}</div><Pill v={pillOf(t)} size="xs">{postLabel(t, lang)}</Pill><div className="v t">{fmtDM(addDays(today, 1), lang)}</div></div>
         </div>
         <Source tag="India Post" checked={LAST_CHECKED} lang={lang}>
-          <a href={INDIAPOST.source} rel="noopener">{hi ? `अवकाश सूची ${year}` : `Holidays list ${year}`}</a>, {circ.name}
+          <a href={INDIAPOST.source} rel="noopener">{hi ? `अवकाश सूची ${year}` : `Holidays list ${year}`}</a>, {hi ? circleHi(circ.name) : circ.name}
         </Source>
         <Share text={shareText} path={`${pre}/${city.slug}/post-office`} lang={lang} ics={{ href: `/ics/post-office-${year}.ics`, label: hi ? 'कैलेंडर में जोड़ें' : 'Add to calendar' }} />
         <PostCityLead city={city} today={today} lang={lang} />
         <p className="footsrc">
-          {hi ? `यह जानकारी भारत डाक की ${circ.name} सूची से है। “अवकाश नहीं” का अर्थ है कि दिन सूची में नहीं है; समय के लिए अपने डाकघर से पुष्टि करें।` : `Status uses India Post’s ${circ.name} list${circ.note ? ` (${circ.note})` : ''}. “Not a holiday” means the day is not on the list; confirm Saturday hours with your office.`}{' '}
+          {hi ? `यह जानकारी भारत डाक की ${circleHi(circ.name)} सूची से है। “अवकाश नहीं” का अर्थ है कि दिन सूची में नहीं है; समय के लिए अपने डाकघर से पुष्टि करें।` : `Status uses India Post’s ${circ.name} list${circ.note ? ` (${circ.note})` : ''}. “Not a holiday” means the day is not on the list; confirm Saturday hours with your office.`}{' '}
           <a href={`${hi ? '/hi' : ''}/${city.slug}/bank`}>{hi ? 'बैंक आज' : 'Bank today'}</a>{' · '}
           <LangLinks lang={lang} alts={cityAlts(city.slug, 'post-office')} />{' · '}
           <a href="/post-office-holidays-2026">{hi ? '2026 की पूरी सूची →' : 'Full 2026 list →'}</a>

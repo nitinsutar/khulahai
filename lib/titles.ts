@@ -1,9 +1,10 @@
 // Search titles and descriptions that lead with the day's answer, computed from site holiday data.
 import { fmtDM, fmtDMs } from './date';
-import { bankDay, officesClosedOn, type DayStatus, type PostStatus } from './data';
+import { bankDay, cityHolidays, nationalDay, nextBankOpen, officesClosedOn, upcomingBankClosures, type DayStatus, type PostStatus } from './data';
+import { addDays } from './date';
 import { bankShort } from './text';
 import type { City } from './places';
-import { shortName } from './names';
+import { shortName, officeName } from './names';
 import type { Lang } from './lang';
 import { cityIn, cityName } from './lang';
 import { t } from './copy';
@@ -42,6 +43,14 @@ export function exceptEn(date: string): string {
   if (c.length <= 2) return c.map((o) => o.name).join(' and ');
   return `${c.length} RBI centres`;
 }
+
+// Hindi: names the closed RBI centres when one or two are closed, otherwise gives the count.
+export function exceptHi(date: string): string {
+  const c = officesClosedOn(date);
+  if (c.length <= 2) return `${c.map((o) => officeName(o.slug, 'hi', o.name)).join(' और ')} में बंद`;
+  return `${c.length} आरबीआई केंद्रों में बंद`;
+}
+const yrOf = (iso: string) => iso.slice(0, 4);
 
 export function gnjBankClosedCount() {
   return officesClosedOn(GNJ_2026).length;
@@ -97,20 +106,22 @@ export function gnjCityBankMeta(city: City, today: string, gnj: DayStatus, lang:
 }
 
 export function bankNationalMeta(date: string, lang: Lang, when: 'today' | 'tomorrow' = 'today') {
-  const s = bankDay([], date);
+  const s = nationalDay(date);
   const n = officesClosedOn(date).length;
   const de = dEn(date);
   const dh = dHi(date);
   const d = dLoc(date, lang);
-  const sat = satLabel(s.reason.kind, lang);
+  const sat = satLabel(s.reason.kind, lang) ?? (s.reason.kind === 'holiday' ? shortName(s.reason.rbi!, lang) : null);
   const holiday = s.reason.kind === 'holiday' ? s.reason.name : date === GNJ_2026 ? 'Guru Nanak Jayanti' : null;
 
   let title: string;
   if (lang === 'hi') {
     const w = when === 'today' ? 'आज' : 'कल';
-    if (!s.open) title = `नहीं, ${w} बैंक बंद है, ${dh}${sat ? `, ${sat}` : ''}`;
-    else if (n) title = `${w} बैंक खुला है, ${dh}, ${n} केंद्र बंद`;
-    else title = `हाँ, ${w} बैंक खुला है, ${dh}`;
+    const dy = `${dh} ${yrOf(date)}`;
+    if (s.reason.kind === 'nodata') title = `${w} बैंक की स्थिति, ${dy}: 2027 की सूची अभी नहीं आई`;
+    else if (!s.open) title = `${w} बैंक खुला है? नहीं, बंद है${sat ? ` (${sat})` : ''}, ${dy}`;
+    else if (n) title = `${w} बैंक खुला है? हाँ, ${dy}, ${n <= 2 ? `सिर्फ़ ${exceptHi(date)}` : exceptHi(date)}`;
+    else title = `${w} बैंक खुला है? हाँ, पूरे भारत में, ${dy}`;
   } else if (lang === 'mr') {
     const w = when === 'today' ? 'आज' : 'उद्या';
     if (!s.open) title = `नाही, ${w} बँक बंद आहे, ${d}${sat ? `, ${sat}` : ''}`;
@@ -136,9 +147,12 @@ export function bankNationalMeta(date: string, lang: Lang, when: 'today' | 'tomo
   const bits: string[] = [];
   if (lang === 'hi') {
     const w = when === 'today' ? 'आज' : 'कल';
-    if (!s.open) bits.push(`नहीं, ${w}, ${dh}, पूरे भारत में बैंक बंद हैं${sat ? ` (${sat})` : ''}${holiday && !sat ? ` (${holiday})` : ''}।`);
-    else if (n) bits.push(`${w}, ${dh}, ज़्यादातर भारत में बैंक खुले हैं, लेकिन ${n} आरबीआई ${n === 1 ? 'केंद्र में' : 'केंद्रों में'} बंद हैं।`);
-    else bits.push(`हाँ, ${w}, ${dh}, पूरे भारत में बैंक खुले हैं।`);
+    const hq = when === 'today' ? 'Aaj bank khula hai?' : 'Kal bank khula hai?';
+    const dy = `${dh} ${yrOf(date)}`;
+    if (s.reason.kind === 'nodata') bits.push(`${hq} आरबीआई की 2027 की अवकाश तालिका अभी प्रकाशित नहीं हुई है, इसलिए ${dy} के लिए केवल रविवार और दूसरे/चौथे शनिवार का नियम लागू है।`);
+    else if (!s.open) bits.push(`${hq} नहीं, ${dy} को पूरे भारत में बैंक बंद हैं${sat ? ` (${sat})` : ''}${holiday && !sat ? ` (${shortName(holiday, 'hi')})` : ''}। अगला कार्य दिवस ${dHi(nextBankOpen([], date))}।`);
+    else if (n) bits.push(`${hq} हाँ, ${dy} को ज़्यादातर भारत में बैंक खुले हैं; ${exceptHi(date)}।`);
+    else bits.push(`${hq} हाँ, ${dy} को पूरे भारत में बैंक खुले हैं।`);
     bits.push('स्रोत: आरबीआई अवकाश तालिका।');
     const g = gnjUpcoming(date, lang);
     if (g && !(date === GNJ_2026 && !s.open && n === 0) && date <= GNJ_2026) bits.push(g);
@@ -194,7 +208,7 @@ export function bankCityMeta(city: City, date: string, s: DayStatus, lang: Lang,
   let title: string;
   if (lang === 'hi') {
     if (unsure) title = `आज ${name} में बैंक, ${dh}: 2027 सूची अभी नहीं`;
-    else title = s.open ? `हाँ, आज ${name} में बैंक खुला है, ${dh}` : `नहीं, आज ${name} में बैंक बंद है, ${dh}`;
+    else title = s.open ? `आज ${name} में बैंक खुला है? हाँ, ${dh} ${yrOf(date)}` : `आज ${name} में बैंक खुला है? नहीं, बंद है (${why}), ${dh} ${yrOf(date)}`;
   } else if (lang === 'mr') {
     if (unsure) title = `आज ${loc} बँक, ${d}: 2027 यादी नाही`;
     else title = s.open ? `हो, आज ${loc} बँक चालू आहे, ${d}` : `नाही, आज ${loc} बँक बंद आहे, ${d}`;
@@ -213,7 +227,17 @@ export function bankCityMeta(city: City, date: string, s: DayStatus, lang: Lang,
   const bits: string[] = [];
   if (lang === 'hi') {
     if (unsure) bits.push(`${name} में आज, ${dh}, बैंक की स्थिति: रविवार और दूसरे/चौथे शनिवार का नियम लागू है; आरबीआई की इस वर्ष की सूची अभी नहीं आई है।`);
-    else bits.push(`${s.open ? 'हाँ' : 'नहीं'}, ${name} में आज, ${dh}, बैंक ${s.open ? 'खुले हैं' : 'बंद हैं'} (${why})।`);
+    else {
+      const hols = cityHolidays(city);
+      const tmD = addDays(date, 1);
+      const tm = bankDay(hols, tmD);
+      const nextClosure = upcomingBankClosures(hols, tmD, 45).find((c) => c.date >= (tm.open ? tmD : addDays(tmD, 1)));
+      const closureLabel = (c: DayStatus) => `${dHi(c.date)}, ${c.reason.kind === 'holiday' ? shortName(c.reason.rbi!, 'hi') : bankShort(c.reason, 'hi')}`;
+      bits.push(`Aaj bank khula hai? ${s.open ? 'हाँ' : 'नहीं'}, ${name} में आज (${dh}) बैंक ${s.open ? 'खुले हैं' : 'बंद हैं'}${s.open ? '' : ` (${why})`}।`);
+      if (!s.open) bits.push(`बैंक फिर खुलेंगे: ${dHi(nextBankOpen(hols, date))}।`);
+      else bits.push(tm.open ? 'कल भी खुले रहेंगे।' : `कल बंद रहेंगे (${bankShort(tm.reason, 'hi')})।`);
+      if (nextClosure) bits.push(`अगली छुट्टी: ${closureLabel(nextClosure)}।`);
+    }
     bits.push('स्रोत: आरबीआई अवकाश तालिका।');
     const g = gnj ? gnjCityBankMeta(city, date, gnj, lang) : null;
     if (g) bits.push(g);
@@ -245,7 +269,7 @@ export function bankCityMeta(city: City, date: string, s: DayStatus, lang: Lang,
 
   return {
     title,
-    description: clip(bits.join(' ')),
+    description: clip(bits.join(' '), lang === 'hi' ? 190 : 155),
     ogV: (unsure ? 'neu' : s.open ? 'yes' : 'no') as 'yes' | 'no' | 'neu',
   };
 }
@@ -261,8 +285,8 @@ export function postCityMeta(city: City, date: string, p: PostStatus, lang: Lang
 
   let title: string;
   if (lang === 'hi') {
-    if (p.state === 'closed') title = `नहीं, आज ${name} में डाकघर बंद है, ${dh}`;
-    else if (p.state === 'open') title = `हाँ, आज ${name} में डाकघर खुला है, ${dh}`;
+    if (p.state === 'closed') title = `आज ${name} में डाकघर खुला है? नहीं, बंद है, ${dh} ${yrOf(date)}`;
+    else if (p.state === 'open') title = `आज ${name} में डाकघर खुला है? हाँ, ${dh} ${yrOf(date)}`;
     else if (p.kind === 'saturday') title = `आज ${name} में डाकघर, ${dh}: शनिवार का समय जाँचें`;
     else title = `आज ${name} में डाकघर, ${dh}: स्थानीय रूप से जाँचें`;
   } else if (lang === 'mr') {
@@ -356,22 +380,32 @@ export function postNationalMeta(date: string, summary: string, closedCount: num
 }
 
 export function bankCityH1(city: City, date: string, s: DayStatus, lang: Lang) {
+  if (lang === 'hi' && s.reason.kind !== 'nodata') {
+    const name = cityName(city, 'hi');
+    const why = s.open ? '' : `, ${bankShort(s.reason, 'hi')}`;
+    return s.open ? `हाँ, आज ${name} में बैंक खुला है, ${dHi(date)}` : `नहीं, आज ${name} में बैंक बंद है, ${dHi(date)}${why ? ` (${why.slice(2)})` : ''}`;
+  }
   return bankCityMeta(city, date, s, lang).title.replace(/: 2027.*$/, '').trim();
 }
 
 export function postCityH1(city: City, date: string, p: PostStatus, lang: Lang) {
+  if (lang === 'hi' && (p.state === 'closed' || p.state === 'open')) {
+    const name = cityName(city, 'hi');
+    return p.state === 'open' ? `हाँ, आज ${name} में डाकघर खुला है, ${dHi(date)}` : `नहीं, आज ${name} में डाकघर बंद है, ${dHi(date)}`;
+  }
   const title = postCityMeta(city, date, p, lang).title;
   return title.replace(/: .+$/, '').trim();
 }
 
 export function bankNationalH1(date: string, lang: Lang, when: 'today' | 'tomorrow' = 'today') {
-  const s = bankDay([], date);
+  const s = nationalDay(date);
   const n = officesClosedOn(date).length;
   const d = dLoc(date, lang);
   if (lang === 'hi') {
     const w = when === 'today' ? 'आज' : 'कल';
+    if (s.reason.kind === 'nodata') return `${w} बैंक की स्थिति, ${dHi(date)}: 2027 की सूची अभी नहीं आई`;
     if (!s.open) return `नहीं, ${w} पूरे भारत में बैंक बंद है, ${dHi(date)}`;
-    if (n) return `${w} बैंक खुला है, ${dHi(date)}, ${n} केंद्र बंद`;
+    if (n) return `${w} बैंक खुला है, ${dHi(date)}, ${n <= 2 ? `सिर्फ़ ${exceptHi(date)}` : exceptHi(date)}`;
     return `हाँ, ${w} पूरे भारत में बैंक खुला है, ${dHi(date)}`;
   }
   if (lang === 'mr') {
